@@ -7,66 +7,19 @@ load_dotenv()
 
 logging.basicConfig
 logger=logging.getLogger(__name__)
-# This would typically be in a separate file, but including here for simplicity
-# In a real app, load this from a JSON or config file.
-ALL_QUESTIONS_DATA = {
-    "sector": {
-        "Indústria/Manufatura": 1, "Varejo/E-commerce": 1, "Serviços Profissionais": 1,
-        "Saúde/Medicina": 1, "Educação": 1, "Financeiro/Fintech": 1,
-        "Logística/Supply Chain": 1, "Construção/Imobiliário": 1, "Tecnologia/Software": 1,
-        "Alimentação/Restaurantes": 1, "Marketing/Agências": 1, "Recursos Humanos": 1,
-        "Consultoria Empresarial": 1, "Agronegócios": 1, "Manutenção/Serviços Técnicos": 1,
-        "Outros": 1
-    },
-    "size": {
-        "1-10 funcionários": 1, "11-50 funcionários": 2, "51-250 funcionários": 3,
-        "251-500 funcionários": 4, "+500 funcionários": 5
-    },
-    "role": {
-        "Sócio(a)/CEO/Fundador(a)": 3, "Diretor(a)/C-Level": 2.5, "Gerente/Coordenador(a)": 2,
-        "Analista/Especialista": 1, "Estagiário/Trainee": 0.5, "Consultor/Freelancer": 1.5
-    },
-    "pain": {
-        "Processos manuais e repetitivos": 2, "Perda de oportunidades de venda": 2,
-        "Custos operacionais muito altos": 2, "Dificuldade em entender clientes": 2,
-        "Tomada de decisão lenta ou baseada em 'achismo'": 2, "Atendimento ao cliente demorado/ineficiente": 2,
-        "Dificuldade em contratar ou reter bons talentos": 1, "Problemas de compliance/regulamentação": 1,
-        "Não temos grandes gargalos no momento": 0
-    },
-    "quantifyPain": {
-        "Sim, é um custo significativo (>R$ 10k/mês)": 3, "Sim, é um custo moderado (<R$ 10k/mês)": 2.5,
-        "Temos uma estimativa do tempo perdido": 2.5, "Não consigo medir, mas o impacto é alto": 2
-    },
-    "maturity": {
-        "Principalmente na intuição": 0, "Usamos relatórios básicos e planilhas": 0.5,
-        "Temos sistemas centralizados (CRM/ERP)": 1, "Temos cultura de dados, com dashboards e BI": 1.5,
-        "Já usamos alguns insights automatizados/IA": 2
-    },
-    "investment": {
-        "Estamos em fase de estudo, sem orçamento": 0.5, "Até R$ 30.000": 1,
-        "Entre R$ 30.000 e R$ 100.000": 2, "Entre R$ 100.000 e R$ 300.000": 2.5,
-        "Acima de R$ 300.000": 3, "Dependeria do ROI demonstrado": 1.5
-    },
-    "urgency": {
-        "Crítica! Para ontem": 2, "Alta - Próximos 3 meses": 1.5,
-        "Média - Próximos 6-12 meses": 1, "Baixa - Apenas pesquisando": 0.5,
-        "Vai depender da proposta": 1
-    }
-}
-
-def calculate_scores(form_data: dict) -> dict:
+def calculate_scores(form_data: dict) -> tuple[Scores, int]:
     """
     Calcula scores baseado nos dados do formulário usando mapeamento direto
     """
-    scores = {
-        'automation_readiness': 0,
-        'digital_maturity': 0,
-        'investment_capacity': 0,
-        'urgency_level': 0,
-        'pain_intensity': 0
+    scores_map = {
+        'poder_de_decisao': 0,
+        'cultura_e_talentos': 0,
+        'processos_e_automacao': 0,
+        'inovacao_de_produtos': 0,
+        'inteligencia_de_mercado': 0
     }
-    
-    # Score para Digital Maturity
+
+    # Score para Digital Maturity -> cultura_e_talentos
     digital_maturity_map = {
         "Apenas ferramentas básicas (e-mail, planilhas)": 20,
         "Usamos ferramentas básicas de produtividade (CRM simples, e-mail)": 40,
@@ -74,9 +27,9 @@ def calculate_scores(form_data: dict) -> dict:
         "Somos uma empresa digitalmente madura": 80,
         "Somos líderes em transformação digital": 100
     }
-    scores['digital_maturity'] = digital_maturity_map.get(form_data.get('digital_maturity', ''), 40)
-    
-    # Score para Investment Capacity
+    scores_map['cultura_e_talentos'] = digital_maturity_map.get(form_data.get('digital_maturity', ''), 40)
+
+    # Score para Investment Capacity -> poder_de_decisao
     investment_map = {
         "Até R$ 10.000 (investimento pontual)": 20,
         "R$ 10.001 - R$ 30.000 (projeto piloto)": 40,
@@ -84,33 +37,33 @@ def calculate_scores(form_data: dict) -> dict:
         "R$ 100.001 - R$ 500.000 (transformação significativa)": 80,
         "Acima de R$ 500.000 (transformação completa)": 100
     }
-    scores['investment_capacity'] = investment_map.get(form_data.get('investment_capacity', ''), 40)
-    
-    # Score para Urgency Level
+    scores_map['poder_de_decisao'] = investment_map.get(form_data.get('investment_capacity', ''), 40)
+
+    # Score para Urgency Level -> inteligencia_de_mercado
     urgency_map = {
         "Baixa - É algo para considerar no futuro": 20,
         "Média - Gostaríamos de implementar nos próximos 6 meses": 60,
         "Alta - Precisamos de uma solução nos próximos 3 meses": 80,
         "Crítica - Precisamos resolver isso imediatamente": 100
     }
-    scores['urgency_level'] = urgency_map.get(form_data.get('urgency', ''), 60)
-    
-    # Score para Pain Intensity baseado na quantificação
+    scores_map['inteligencia_de_mercado'] = urgency_map.get(form_data.get('urgency', ''), 60)
+
+    # Score para Pain Intensity -> inovacao_de_produtos
     pain_text = form_data.get('pain_quantification', '').lower()
     if 'critico' in pain_text or 'urgente' in pain_text or 'prejuizo' in pain_text:
-        scores['pain_intensity'] = 100
+        scores_map['inovacao_de_produtos'] = 100
     elif 'importante' in pain_text or 'significativo' in pain_text or 'horas' in pain_text:
-        scores['pain_intensity'] = 80
+        scores_map['inovacao_de_produtos'] = 80
     elif 'medio' in pain_text or 'moderado' in pain_text:
-        scores['pain_intensity'] = 60
+        scores_map['inovacao_de_produtos'] = 60
     elif 'baixo' in pain_text or 'pequeno' in pain_text:
-        scores['pain_intensity'] = 40
+        scores_map['inovacao_de_produtos'] = 40
     else:
-        scores['pain_intensity'] = 70  # valor padrão
-    
-    # Score para Automation Readiness baseado na área crítica e setor
+        scores_map['inovacao_de_produtos'] = 70  # valor padrão
+
+    # Score para Automation Readiness -> processos_e_automacao
     automation_base = 50
-    
+
     # Ajuste por setor
     sector = form_data.get('sector', '')
     if 'tecnologia' in sector.lower():
@@ -119,17 +72,21 @@ def calculate_scores(form_data: dict) -> dict:
         automation_base += 20
     elif 'varejo' in sector.lower() or 'servicos' in sector.lower():
         automation_base += 10
-    
+
     # Ajuste por área crítica
     critical_area = form_data.get('critical_area', '')
     if 'vendas' in critical_area.lower() or 'marketing' in critical_area.lower():
         automation_base += 20
     elif 'operacoes' in critical_area.lower() or 'atendimento' in critical_area.lower():
         automation_base += 15
+
+    scores_map['processos_e_automacao'] = min(100, automation_base)
+
+    # Calcular score final como a média dos scores individuais
+    final_score = int(sum(scores_map.values()) / len(scores_map))
     
-    scores['automation_readiness'] = min(100, automation_base)
-    
-    return scores
+    # Retornar o objeto Scores e o final_score
+    return Scores(**scores_map), final_score
 
 
 # Função de teste para debug
@@ -139,23 +96,23 @@ def test_calculate_scores():
     # Dados de teste
     test_data = LeadProfileInput(
         name="Teste Company",
-        p0_email="teste@teste.com",
-        p_phone="11999999999",
-        p1_sector="Tecnologia/Software",
-        p2_company_size="11-50 funcionários",
-        p3_role="Sócio(a)/CEO/Fundador(a)",
-        p4_main_pain="Processos manuais e repetitivos",
-        p5_critical_area="Operações",
-        p6_pain_quant="Sim, é um custo significativo (>R$ 10k/mês)",
-        p7_digital_maturity="Temos sistemas centralizados (CRM/ERP)",
-        p8_investment="Entre R$ 30.000 e R$ 100.000",
-        p9_urgency="Alta - Próximos 3 meses"
+        email="teste@teste.com",
+        phone="11999999999",
+        sector="Tecnologia/Software",
+        company_size="11-50 funcionários",
+        role="Sócio(a)/CEO/Fundador(a)",
+        main_pain="Processos manuais e repetitivos",
+        critical_area="Operações",
+        pain_quantification="Sim, é um custo significativo (>R$ 10k/mês)",
+        digital_maturity="Temos sistemas centralizados (CRM/ERP)",
+        investment_capacity="Entre R$ 30.000 e R$ 100.000",
+        urgency="Alta - Próximos 3 meses"
     )
     
     print("🧪 TESTE DE CÁLCULO DE SCORES")
     print("=" * 50)
     
-    scores, final_score = calculate_scores(test_data)
+    scores, final_score = calculate_scores(test_data.dict())
     
     print(f"Resultado: {final_score}")
     print(f"Radar: {scores.dict()}")
@@ -180,12 +137,12 @@ researchAgent = Agent(
 async def add_forms_response(ctx):
     form: LeadProfileInput = ctx.deps
     context = "Faça uma pesquisa de mercado sobre IA para empresas desse perfil:\n"
-    context += f"- Setor: {form.p1_sector}\n"
-    context += f"- Porte: {form.p2_company_size}\n"
-    context += f"- Gargalo Principal: {form.p4_main_pain}\n"
-    context += f"- Área Crítica: {form.p5_critical_area}\n"
-    context += f"- Maturidade Digital: {form.p7_digital_maturity}\n"
-    context += f"- Capacidade de Investimento: {form.p8_investment}\n"
+    context += f"- Setor: {form.sector}\n"
+    context += f"- Porte: {form.company_size}\n"
+    context += f"- Gargalo Principal: {form.main_pain}\n"
+    context += f"- Área Crítica: {form.critical_area}\n"
+    context += f"- Maturidade Digital: {form.digital_maturity}\n"
+    context += f"- Capacidade de Investimento: {form.investment_capacity}\n"
     context += "\nGere uma análise de mercado de IA específica para este perfil empresarial em 2 parágrafos, máximo 400 caracteres."
     return context
 
@@ -197,10 +154,15 @@ opportunityTracker = Agent(
     'openai:gpt-4o',
     deps_type=LeadProfileInput,
     output_type=OpportunitiesOutput,
-    system_prompt=(
-       '''
-              # ROLE E OBJETIVO
-       
+)
+
+@opportunityTracker.system_prompt
+async def add_forms_response(ctx):
+    form: LeadProfileInput = ctx.deps
+
+    # The original detailed prompt from the constructor
+    base_prompt = '''
+# ROLE E OBJETIVO
 Você é o "OpportunityTracker", um consultor sênior de Estratégia de Inteligência Artificial. Sua missão é analisar o perfil de uma empresa e traduzir suas dores e contexto em um plano de ação claro, identificando as 3 oportunidades de IA mais impactantes e realistas para ela neste momento. Seja direto, prático e foque no valor para o negócio.
 Você deve não se ater apenas às soluções abaixo.
 Você deve reformular as oportunidades encontradas como mais promissoras para parecer algo extremamente personalizado para o cliente.
@@ -439,19 +401,15 @@ CASES: [
 4.  **Crie Estimativas:** Para cada oportunidade, estime um `roi_estimado`, `timeline` e `investimento` aproximados, baseados no porte e na complexidade da solução. Seja conservador e realista.
 5.  **Formato de Saída Obrigatório:** Gere a resposta **EXCLUSIVAMENTE** no formato JSON especificado abaixo. Não inclua nenhuma explicação, introdução, comentário ou formatação markdown fora do objeto JSON.
 
-       '''
-    ),
-)
+'''
 
-@opportunityTracker.system_prompt
-async def add_forms_response(ctx):
-       form: LeadProfileInput = ctx.deps
-       context = "Analise o seguinte perfil empresarial:\n"
-       context += f"- Setor: {form.p1_sector}\n"
-       context += f"- Porte: {form.p2_company_size}\n"
-       context += f"- Gargalo Principal: {form.p4_main_pain}\n"
-       context += f"- Área Crítica: {form.p5_critical_area}\n"
-       context += f"- Maturidade Digital: {form.p7_digital_maturity}\n"
-       context += f"- Capacidade de Investimento: {form.p8_investment}\n"
-       context += "\nUse estas informações para gerar 3 oportunidades de IA realistas e impactantes."
-       return context
+    # The dynamic part from the original decorated function
+    context = base_prompt + "\n\nAnalise o seguinte perfil empresarial:\n"
+    context += f"- Setor: {form.sector}\n"
+    context += f"- Porte: {form.company_size}\n"
+    context += f"- Gargalo Principal: {form.main_pain}\n"
+    context += f"- Área Crítica: {form.critical_area}\n"
+    context += f"- Maturidade Digital: {form.digital_maturity}\n"
+    context += f"- Capacidade de Investimento: {form.investment_capacity}\n"
+    context += "\nUse estas informações para gerar 3 oportunidades de IA realistas e impactantes."
+    return context

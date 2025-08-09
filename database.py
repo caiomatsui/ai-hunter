@@ -9,6 +9,9 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 class DatabaseManager:
+    def __init__(self):
+        self.pool: Optional[asyncpg.Pool] = None
+
     def get_config_from_env_vars(self) -> Optional[Dict[str, Any]]:
         """
         Constrói configuração a partir de variáveis separadas
@@ -44,29 +47,6 @@ class DatabaseManager:
         except Exception as e:
             logger.error(f"Erro ao processar variáveis separadas: {e}")
             return None
-    
-    def parse_database_url(self, database_url: str) -> Optional[Dict[str, Any]]:
-        
-        try:
-            config = {
-                'host': host.strip(),
-                'port': int(port),
-                'user': user.strip(),
-                'password': password,  # Não faz strip na senha para preservar espaços
-                'database': database.strip()
-            }
-            
-            logger.info(f"Usando variáveis separadas: {config['user']}@{config['host']}:{config['port']}/{config['database']}")
-            return config
-            
-        except ValueError as e:
-            logger.error(f"Erro ao converter porta: {e}")
-            return None
-        except Exception as e:
-            logger.error(f"Erro ao processar variáveis separadas: {e}")
-            return None
-    def __init__(self):
-        self.pool: Optional[asyncpg.Pool] = None
     
     def parse_database_url(self, database_url: str) -> Optional[Dict[str, Any]]:
         """
